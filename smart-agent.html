@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>وكيل ذكي - قاعدة بيانات المطاعم</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            direction: rtl;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 700px;
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .title {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 120px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+            margin-bottom: 20px;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        #response {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            min-height: 100px;
+            border: 2px solid #e1e5e9;
+            line-height: 1.6;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        #response strong { color: #667eea; font-weight: 700; }
+        #response em { color: #764ba2; font-style: italic; }
+        
+        .restaurant-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+        
+        .status-open { color: #28a745; font-weight: bold; }
+        .status-closed { color: #dc3545; font-weight: bold; }
+        
+        .loading {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🤖 وكيل المطاعم الذكي</h1>
+            <p class="subtitle">اسأل عن المطاعم والمقاهي في منطقتك</p>
+        </div>
+        
+        <textarea id="question" placeholder="مثال: ما هي المطاعم المفتوحة الآن؟">ما هي المطاعم المفتوحة الآن؟</textarea>
+        
+        <button class="btn" onclick="ask()">🔍 ابحث الآن</button>
+        
+        <div id="response">مرحباً! اسأل عن المطاعم والمقاهي وسأساعدك في العثور على ما تبحث عنه 🍽️</div>
+    </div>
+
+    <script>
+        // قاعدة بيانات المطاعم (محاكاة)
+        const restaurantsDB = [
+            {
+                id: 1,
+                name: "مطعم الأصالة",
+                type: "عربي",
+                location: "الرياض - حي الملز",
+                phone: "011-234-5678",
+                openTime: "12:00",
+                closeTime: "23:00",
+                rating: 4.5,
+                specialties: ["كبسة", "مندي", "مظبي"],
+                price: "متوسط"
+            },
+            {
+                id: 2,
+                name: "كافيه لافندر",
+                type: "مقهى",
+                location: "الرياض - حي العليا",
+                phone: "011-345-6789",
+                openTime: "07:00",
+                closeTime: "24:00",
+                rating: 4.2,
+                specialties: ["قهوة مختصة", "حلويات", "إفطار"],
+                price: "مرتفع"
+            },
+            {
+                id: 3,
+                name: "بيتزا هت",
+                type: "إيطالي",
+                location: "الرياض - حي النخيل",
+                phone: "011-456-7890",
+                openTime: "11:00",
+                closeTime: "02:00",
+                rating: 4.0,
+                specialties: ["بيتزا", "باستا", "سلطات"],
+                price: "متوسط"
+            },
+            {
+                id: 4,
+                name: "مطعم البحر الأحمر",
+                type: "مأكولات بحرية",
+                location: "جدة - الكورنيش",
+                phone: "012-567-8901",
+                openTime: "16:00",
+                closeTime: "01:00",
+                rating: 4.7,
+                specialties: ["سمك مشوي", "جمبري", "كابوريا"],
+                price: "مرتفع"
+            },
+            {
+                id: 5,
+                name: "مقهى نجد",
+                type: "مقهى شعبي",
+                location: "الرياض - حي الديرة",
+                phone: "011-678-9012",
+                openTime: "05:00",
+                closeTime: "22:00",
+                rating: 4.3,
+                specialties: ["شاي كرك", "قهوة عربية", "معمول"],
+                price: "منخفض"
+            }
+        ];
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        function isRestaurantOpen(restaurant) {
+            const currentTime = getCurrentTime();
+            const openTime = restaurant.openTime;
+            const closeTime = restaurant.closeTime;
+            
+            // تحويل الوقت إلى دقائق للمقارنة
+            const currentMinutes = parseInt(currentTime.split(':')[0]) * 60 + parseInt(currentTime.split(':')[1]);
+            const openMinutes = parseInt(openTime.split(':')[0]) * 60 + parseInt(openTime.split(':')[1]);
+            let closeMinutes = parseInt(closeTime.split(':')[0]) * 60 + parseInt(closeTime.split(':')[1]);
+            
+            // إذا كان وقت الإغلاق بعد منتصف الليل
+            if (closeMinutes < openMinutes) {
+                closeMinutes += 24 * 60;
+                if (currentMinutes < openMinutes) {
+                    return currentMinutes + 24 * 60 <= closeMinutes;
+                }
+            }
+            
+            return currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+        }
+
+        function searchRestaurants(query) {
+            const q = query.toLowerCase();
+            let results = [];
+            
+            if (q.includes('مفتوح') || q.includes('مفتوحة') || q.includes('الآن')) {
+                results = restaurantsDB.filter(r => isRestaurantOpen(r));
+            } else if (q.includes('مقهى') || q.includes('قهوة')) {
+                results = restaurantsDB.filter(r => r.type.includes('مقهى') || r.specialties.some(s => s.includes('قهوة')));
+            } else if (q.includes('عربي') || q.includes('كبسة') || q.includes('مندي')) {
+                results = restaurantsDB.filter(r => r.type === 'عربي' || r.specialties.some(s => ['كبسة', 'مندي', 'مظبي'].includes(s)));
+            } else if (q.includes('بيتزا') || q.includes('إيطالي')) {
+                results = restaurantsDB.filter(r => r.type === 'إيطالي' || r.specialties.some(s => s.includes('بيتزا')));
+            } else if (q.includes('سمك') || q.includes('بحري') || q.includes('جمبري')) {
+                results = restaurantsDB.filter(r => r.type.includes('بحرية') || r.specialties.some(s => ['سمك', 'جمبري', 'كابوريا'].includes(s)));
+            } else if (q.includes('رخيص') || q.includes('منخفض')) {
+                results = restaurantsDB.filter(r => r.price === 'منخفض');
+            } else if (q.includes('مرتفع') || q.includes('فاخر')) {
+                results = restaurantsDB.filter(r => r.price === 'مرتفع');
+            } else if (q.includes('الرياض')) {
+                results = restaurantsDB.filter(r => r.location.includes('الرياض'));
+            } else if (q.includes('جدة')) {
+                results = restaurantsDB.filter(r => r.location.includes('جدة'));
+            } else {
+                results = restaurantsDB;
+            }
+            
+            return results;
+        }
+
+        function formatRestaurantResults(restaurants, query) {
+            if (restaurants.length === 0) {
+                return "🔍 **لم أجد نتائج مطابقة لبحثك**\n\nجرب البحث عن:\n• المطاعم المفتوحة الآن\n• مقاهي في الرياض\n• مطاعم عربية\n• مأكولات بحرية";
+            }
+
+            let result = `🍽️ **وجدت ${restaurants.length} نتيجة:**\n\n`;
+            
+            restaurants.forEach(restaurant => {
+                const isOpen = isRestaurantOpen(restaurant);
+                const status = isOpen ? "🟢 مفتوح" : "🔴 مغلق";
+                
+                result += `**${restaurant.name}** ${status}\n`;
+                result += `📍 ${restaurant.location}\n`;
+                result += `🍴 ${restaurant.type} | ⭐ ${restaurant.rating}\n`;
+                result += `⏰ ${restaurant.openTime} - ${restaurant.closeTime}\n`;
+                result += `📞 ${restaurant.phone}\n`;
+                result += `💰 ${restaurant.price} | 🥘 ${restaurant.specialties.join(', ')}\n\n`;
+            });
+            
+            return result;
+        }
+
+        async function typeText(element, text) {
+            element.innerHTML = '';
+            
+            let currentText = '';
+            
+            for (let i = 0; i < text.length; i++) {
+                currentText += text[i];
+                
+                // تطبيق التنسيق
+                let formattedText = currentText
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>');
+                
+                element.innerHTML = formattedText;
+                
+                if (text[i] === '\n') {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                } else {
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+            }
+        }
+
+        async function ask() {
+            const q = document.getElementById("question").value;
+            const r = document.getElementById("response");
+            const btn = document.querySelector('.btn');
+            
+            if (!q.trim()) {
+                r.innerHTML = '⚠️ يرجى كتابة استفسارك أولاً';
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.innerHTML = '🔍 جاري البحث...';
+            r.className = 'loading';
+            r.innerHTML = '🤖 جاري البحث في قاعدة البيانات...';
+            
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            const results = searchRestaurants(q);
+            const response = formatRestaurantResults(results, q);
+            
+            r.className = '';
+            await typeText(r, response);
+            
+            btn.disabled = false;
+            btn.innerHTML = '🔍 ابحث الآن';
+        }
+        
+        // تشغيل تلقائي
+        setTimeout(ask, 2000);
+        
+        // إرسال بالضغط على Enter
+        document.getElementById('question').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                ask();
+            }
+        });
+    </script>
+</body>
+</html>
