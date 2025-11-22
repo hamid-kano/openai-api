@@ -139,11 +139,52 @@
         <textarea id="question" placeholder="مثال: أريد مطاعم عربية مفتوحة الآن في الرياض بتقييم أعلى من 4">ما هي المطاعم المفتوحة الآن؟</textarea>
         
         <button class="btn" onclick="ask()">🔍 استعلام ذكي</button>
+        <button class="btn" onclick="clearMemory()" style="background: #dc3545; margin-top: 10px;">🗑️ مسح الذاكرة</button>
         
         <div id="response">مرحباً! اسأل عن المطاعم بلغة طبيعية وسأحلل استفسارك وأبحث في قاعدة البيانات 🤖</div>
     </div>
 
     <script>
+        // نظام الذاكرة
+        let conversationHistory = [];
+        const MAX_HISTORY = 10; // الحد الأقصى للرسائل المحفوظة
+        
+        function addToMemory(userMessage, aiResponse, type) {
+            conversationHistory.push({
+                timestamp: new Date().toISOString(),
+                user: userMessage,
+                ai: aiResponse,
+                type: type // 'database' أو 'general'
+            });
+            
+            // الحفاظ على الحد الأقصى
+            if (conversationHistory.length > MAX_HISTORY) {
+                conversationHistory.shift();
+            }
+            
+            // حفظ في localStorage
+            localStorage.setItem('chatHistory', JSON.stringify(conversationHistory));
+        }
+        
+        function loadMemory() {
+            const saved = localStorage.getItem('chatHistory');
+            if (saved) {
+                conversationHistory = JSON.parse(saved);
+            }
+        }
+        
+        function getContextualPrompt(userQuestion, type) {
+            if (conversationHistory.length === 0) return userQuestion;
+            
+            let context = "السياق من المحادثة السابقة:\n";
+            conversationHistory.slice(-3).forEach((msg, index) => {
+                context += `${index + 1}. المستخدم: ${msg.user}\n`;
+                context += `   الإجابة: ${msg.ai.substring(0, 100)}...\n`;
+            });
+            
+            return context + "\n\nالسؤال الحالي: " + userQuestion;
+        }
+        
         // قاعدة بيانات المطاعم
         const restaurantsDB = [
             {
@@ -430,9 +471,10 @@ ${dbSchema}
         }
 
         async function answerGeneralQuestion(userQuestion) {
-            const prompt = `أجب على السؤال التالي بشكل مفيد ومختصر:
+            const contextualQuestion = getContextualPrompt(userQuestion, 'general');
+            const prompt = `أجب على السؤال بشكل مفيد ومختصر. اعتبر السياق إذا كان متاحاً:
 
-السؤال: ${userQuestion}
+${contextualQuestion}
 
 الإجابة:`;
 
@@ -453,7 +495,9 @@ ${dbSchema}
 
                 if (response.ok) {
                     const data = await response.json();
-                    return data.choices[0].message.content.trim();
+                    const answer = data.choices[0].message.content.trim();
+                    addToMemory(userQuestion, answer, 'general');
+                    return answer;
                 }
                 throw new Error("فشل في الحصول على إجابة");
                 
@@ -521,6 +565,9 @@ ${dbSchema}
                     let queryExplanation = explainQuery(queryObj);
                     let finalResponse = `🎯 **استفسار قاعدة بيانات**\n\n🧠 **تحليل الاستفسار:**\n${queryExplanation}\n\n📋 **الاستعلام المولد:**\n\`\`\`json\n${JSON.stringify(queryObj, null, 2)}\n\`\`\`\n\n${response}`;
                     
+                    // حفظ في الذاكرة
+                    addToMemory(q, response, 'database');
+                    
                     await typeText(r, finalResponse);
                     
                 } else {
@@ -544,6 +591,20 @@ ${dbSchema}
             btn.disabled = false;
             btn.innerHTML = '🔍 استعلام ذكي';
         }
+        
+        function clearMemory() {
+            conversationHistory = [];
+            localStorage.removeItem('chatHistory');
+            document.getElementById('response').innerHTML = '🤖 تم مسح الذاكرة! يمكنني الإجابة على أسئلة عامة أو البحث في قاعدة بيانات المطاعم. جرب أي سؤال! 🍽️';
+        }
+        
+        // تحميل الذاكرة عند بدء التطبيق
+        window.onload = function() {
+            loadMemory();
+            if (conversationHistory.length > 0) {
+                document.getElementById('response').innerHTML = `🤖 مرحباً مرة أخرى! لدي ${conversationHistory.length} رسالة في الذاكرة. يمكنني الإجابة على أسئلة عامة أو البحث في قاعدة بيانات المطاعم. جرب أي سؤال! 🍽️`;
+            }
+        };
         
         // تشغيل تلقائي
         setTimeout(ask, 2000);
