@@ -344,6 +344,20 @@
             return response;
         }
 
+        async function classifyQuestion(userQuestion) {
+            const dbKeywords = [
+                'مطعم', 'مطاعم', 'مقهى', 'مقاهي', 'طعام', 'أكل', 'شرب',
+                'مفتوح', 'مغلق', 'تقييم', 'سعر', 'رخيص', 'غالي',
+                'عربي', 'إيطالي', 'بيتزا', 'قهوة', 'شاي',
+                'الرياض', 'جدة', 'موقع', 'هاتف', 'رقم'
+            ];
+            
+            const lowerQuestion = userQuestion.toLowerCase();
+            const hasDbKeywords = dbKeywords.some(keyword => lowerQuestion.includes(keyword));
+            
+            return hasDbKeywords ? 'database' : 'general';
+        }
+
         async function generateQuery(userQuestion) {
             const prompt = `أنت وكيل ذكي لقاعدة بيانات المطاعم. حلل الاستفسار التالي وأنتج كائن JSON للبحث.
 
@@ -401,6 +415,54 @@ ${dbSchema}
             }
         }
 
+        async function classifyQuestion(userQuestion) {
+            const dbKeywords = [
+                'مطعم', 'مطاعم', 'مقهى', 'مقاهي', 'طعام', 'أكل', 'شرب',
+                'مفتوح', 'مغلق', 'تقييم', 'سعر', 'رخيص', 'غالي',
+                'عربي', 'إيطالي', 'بيتزا', 'قهوة', 'شاي',
+                'الرياض', 'جدة', 'موقع', 'هاتف', 'رقم'
+            ];
+            
+            const lowerQuestion = userQuestion.toLowerCase();
+            const hasDbKeywords = dbKeywords.some(keyword => lowerQuestion.includes(keyword));
+            
+            return hasDbKeywords ? 'database' : 'general';
+        }
+
+        async function answerGeneralQuestion(userQuestion) {
+            const prompt = `أجب على السؤال التالي بشكل مفيد ومختصر:
+
+السؤال: ${userQuestion}
+
+الإجابة:`;
+
+            try {
+                const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer sk-50871aef5174472ebc43f1516a13554a"
+                    },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: [{role: "user", content: prompt}],
+                        max_tokens: 500,
+                        temperature: 0.7
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    return data.choices[0].message.content.trim();
+                }
+                throw new Error("فشل في الحصول على إجابة");
+                
+            } catch (error) {
+                console.error("API Error:", error);
+                return "عذراً، لا أستطيع الإجابة على هذا السؤال حالياً. جرب سؤالاً عن المطاعم بدلاً من ذلك.";
+            }
+        }
+
         async function typeText(element, text) {
             element.innerHTML = '';
             
@@ -436,28 +498,43 @@ ${dbSchema}
             btn.disabled = true;
             btn.innerHTML = '🧠 جاري التحليل...';
             r.className = 'loading';
-            r.innerHTML = '🤖 DeepSeek يحلل استفسارك ويولد الاستعلام...';
+            r.innerHTML = '🤖 جاري تحليل نوع الاستفسار...';
             
             try {
-                // الخطوة 1: تحليل الاستفسار بواسطة DeepSeek
-                const queryObj = await generateQuery(q);
+                // تصنيف نوع السؤال
+                const questionType = await classifyQuestion(q);
                 
-                r.innerHTML = '🔍 جاري تنفيذ الاستعلام في قاعدة البيانات...';
-                await new Promise(resolve => setTimeout(resolve, 500));
-                
-                // الخطوة 2: تنفيذ الاستعلام
-                const results = executeQuery(queryObj);
-                
-                // الخطوة 3: تنسيق النتائج
-                const response = formatResults(results, q);
-                
-                r.className = '';
-                
-                // عرض الاستعلام المولد مع شرح
-                let queryExplanation = explainQuery(queryObj);
-                let finalResponse = `🧠 **تحليل الاستفسار:**\n${queryExplanation}\n\n📋 **الاستعلام المولد:**\n\`\`\`json\n${JSON.stringify(queryObj, null, 2)}\n\`\`\`\n\n${response}\n\n💡 **جرب أسئلة أخرى:**\n• "مطاعم عربية بتقييم أعلى من 4.5"\n• "مقاهي رخيصة في الرياض"\n• "أفضل 3 مطاعم حسب التقييم"`;
-                
-                await typeText(r, finalResponse);
+                if (questionType === 'database') {
+                    // استفسار متعلق بقاعدة البيانات
+                    r.innerHTML = '🔍 جاري بحث في قاعدة بيانات المطاعم...';
+                    
+                    const queryObj = await generateQuery(q);
+                    
+                    r.innerHTML = '🔍 جاري تنفيذ الاستعلام...';
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    
+                    const results = executeQuery(queryObj);
+                    const response = formatResults(results, q);
+                    
+                    r.className = '';
+                    
+                    let queryExplanation = explainQuery(queryObj);
+                    let finalResponse = `🎯 **استفسار قاعدة بيانات**\n\n🧠 **تحليل الاستفسار:**\n${queryExplanation}\n\n📋 **الاستعلام المولد:**\n\`\`\`json\n${JSON.stringify(queryObj, null, 2)}\n\`\`\`\n\n${response}`;
+                    
+                    await typeText(r, finalResponse);
+                    
+                } else {
+                    // سؤال عام
+                    r.innerHTML = '🤖 DeepSeek يفكر في إجابتك...';
+                    
+                    const answer = await answerGeneralQuestion(q);
+                    
+                    r.className = '';
+                    
+                    let finalResponse = `🤖 **إجابة عامة:**\n\n${answer}\n\n---\n\n🍽️ **هل تريد البحث عن مطاعم؟**\nجرب أسئلة مثل:\n• "ما هي المطاعم المفتوحة الآن؟"\n• "مقاهي في الرياض"\n• "مطاعم عربية بتقييم عالي"`;
+                    
+                    await typeText(r, finalResponse);
+                }
                 
             } catch (error) {
                 r.className = '';
