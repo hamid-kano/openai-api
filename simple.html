@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Assistant - مساعد ذكي</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            direction: rtl;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 600px;
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .title {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 120px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        #response {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            min-height: 100px;
+            border: 2px solid #e1e5e9;
+            line-height: 1.6;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        #response strong {
+            color: #667eea;
+            font-weight: 700;
+        }
+        
+        #response em {
+            color: #764ba2;
+            font-style: italic;
+        }
+        
+        #response h1, #response h2, #response h3 {
+            color: #333;
+            margin: 15px 0 10px 0;
+        }
+        
+        #response h1 { font-size: 1.5em; }
+        #response h2 { font-size: 1.3em; }
+        #response h3 { font-size: 1.1em; }
+        
+        .loading {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .typing {
+            border-right: 2px solid #667eea;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { border-color: #667eea; }
+            51%, 100% { border-color: transparent; }
+        }
+        
+        @media (max-width: 768px) {
+            .container { padding: 25px; margin: 20px; }
+            .title { font-size: 2em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🤖 AI Assistant</h1>
+            <p class="subtitle">مساعدك الذكي للإجابة على جميع أسئلتك</p>
+        </div>
+        
+        <div class="input-group">
+            <textarea id="question" placeholder="اكتب سؤالك هنا...">ما هي أفضل طريقة لتعلم البرمجة؟</textarea>
+        </div>
+        
+        <button class="btn" onclick="ask()">✨ اسأل الآن</button>
+        
+        <div id="response">مرحباً! اكتب سؤالك واضغط "اسأل الآن" للحصول على إجابة ذكية 🚀</div>
+    </div>
+
+    <script>
+        const responses = {
+            "برمجة": "🚀 أفضل طريقة لتعلم البرمجة:\n\n🔹 ابدأ بلغة Python - سهلة ومفيدة\n🔹 مارس يومياً - ولو 30 دقيقة\n🔹 اعمل مشاريع صغيرة\n🔹 استخدم مواقع مثل Codecademy\n🔹 انضم لمجتمعات المطورين\n🔹 لا تخف من الأخطاء - هي جزء من التعلم",
+            
+            "python": "🐍 Python لغة ممتازة للمبتدئين:\n\n• سهلة القراءة والكتابة\n• مجتمع كبير ومساعد\n• مكتبات كثيرة جاهزة\n• تستخدم في الذكاء الاصطناعي\n• فرص عمل كثيرة\n\nابدأ بتعلم المتغيرات والحلقات والدوال",
+            
+            "javascript": "💻 JavaScript ضرورية لتطوير المواقع:\n\n• تعمل في المتصفح والخادم\n• سهلة التعلم\n• مطلوبة في سوق العمل\n• مجتمع نشط\n• أدوات كثيرة\n\nابدأ بـ HTML/CSS ثم JavaScript",
+            
+            "وظيفة": "💼 نصائح للحصول على وظيفة في البرمجة:\n\n1️⃣ اتقن لغة واحدة جيداً\n2️⃣ اعمل portfolio قوي\n3️⃣ ساهم في مشاريع مفتوحة المصدر\n4️⃣ تعلم Git و GitHub\n5️⃣ مارس حل المسائل البرمجية\n6️⃣ تواصل مع المطورين\n7️⃣ استعد للمقابلات التقنية",
+            
+            "مشروع": "🛠️ أفكار مشاريع للمبتدئين:\n\n• حاسبة بسيطة\n• قائمة مهام (To-Do List)\n• موقع شخصي\n• لعبة تخمين الأرقام\n• تطبيق طقس\n• مدونة بسيطة\n• نظام إدارة مكتبة\n\nابدأ بالبسيط وطور تدريجياً! 🚀",
+            
+            "default": "🤖 مرحباً! أنا مساعدك الذكي.\n\nيمكنني مساعدتك في:\n• نصائح البرمجة\n• تعلم Python أو JavaScript\n• أفكار المشاريع\n• نصائح الوضائف\n\nجرب أسئلة مثل: 'كيف أتعلم Python؟' أو 'أفكار مشاريع برمجة' 🚀"
+        };
+
+        function findResponse(question) {
+            const q = question.toLowerCase();
+            
+            if (q.includes('برمجة') || q.includes('تعلم') || q.includes('طريقة')) return responses.برمجة;
+            if (q.includes('python') || q.includes('بايثون')) return responses.python;
+            if (q.includes('javascript') || q.includes('جافا سكريبت')) return responses.javascript;
+            if (q.includes('وظيفة') || q.includes('عمل') || q.includes('شغل')) return responses.وظيفة;
+            if (q.includes('مشروع') || q.includes('فكرة') || q.includes('تطبيق')) return responses.مشروع;
+            
+            return responses.default;
+        }
+
+        function formatText(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // **bold**
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')              // *italic*
+                .replace(/\n/g, '<br>')                           // line breaks
+                .replace(/###\s*(.*?)(<br>|$)/g, '<h3>$1</h3>')   // ### headers
+                .replace(/##\s*(.*?)(<br>|$)/g, '<h2>$1</h2>')    // ## headers
+                .replace(/#\s*(.*?)(<br>|$)/g, '<h1>$1</h1>');    // # headers
+        }
+
+        async function typeText(element, text) {
+            const formattedText = formatText(text);
+            element.innerHTML = '';
+            element.className = 'typing';
+            
+            // كتابة النص المنسق مباشرة
+            element.innerHTML = formattedText;
+            
+            element.className = '';
+        }
+
+        async function ask() {
+            const q = document.getElementById("question").value;
+            const r = document.getElementById("response");
+            const btn = document.querySelector('.btn');
+            
+            if (!q.trim()) {
+                r.innerHTML = '⚠️ يرجى كتابة سؤال أولاً';
+                return;
+            }
+            
+            // تأثير التحميل
+            btn.disabled = true;
+            btn.innerHTML = '🤖 جاري التفكير...';
+            r.className = 'loading';
+            r.innerHTML = '💭 جاري الاتصال بـ DeepSeek AI...';
+            
+            try {
+                // محاولة الـ API الحقيقي أولاً
+                const res = await fetch("https://api.deepseek.com/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer sk-50871aef5174472ebc43f1516a13554a"
+                    },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: [{role: "user", content: q}],
+                        max_tokens: 500,
+                        temperature: 0.7
+                    })
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    r.className = '';
+                    await typeText(r, `🧠 **DeepSeek AI:**\n\n${data.choices[0].message.content}`);
+                } else {
+                    throw new Error(`API Error ${res.status}`);
+                }
+                
+            } catch (error) {
+                // في حالة فشل الـ API، استخدم الردود المحلية
+                console.log('API failed, using local responses:', error);
+                
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                const response = findResponse(q);
+                
+                r.className = '';
+                await typeText(r, `🤖 **مساعد محلي:**\n\n${response}\n\n⚠️ *ملاحظة: الـ API غير متاح حالياً، هذه إجابة من قاعدة البيانات المحلية*`);
+            }
+            
+            // إعادة تفعيل الزر
+            btn.disabled = false;
+            btn.innerHTML = '✨ اسأل الآن';
+        }
+        
+        // تشغيل تلقائي
+        setTimeout(ask, 2000);
+        
+        // إرسال بالضغط على Enter
+        document.getElementById('question').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                ask();
+            }
+        });
+    </script>
+</body>
+</html>
