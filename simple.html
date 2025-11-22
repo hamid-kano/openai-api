@@ -210,12 +210,27 @@
         }
 
         async function typeText(element, text) {
-            const formattedText = formatText(text);
             element.innerHTML = '';
             element.className = 'typing';
             
-            // كتابة النص المنسق مباشرة
-            element.innerHTML = formattedText;
+            // تقسيم النص إلى أجزاء مع الحفاظ على التنسيق
+            let currentText = '';
+            
+            for (let i = 0; i < text.length; i++) {
+                currentText += text[i];
+                
+                // تطبيق التنسيق على النص الحالي
+                element.innerHTML = formatText(currentText);
+                
+                // سرعة مختلفة للمسافات والأسطر الجديدة
+                if (text[i] === '\n') {
+                    await new Promise(resolve => setTimeout(resolve, 100)); // وقفة أطول عند الأسطر الجديدة
+                } else if (text[i] === ' ') {
+                    await new Promise(resolve => setTimeout(resolve, 30)); // وقفة قصيرة عند المسافات
+                } else {
+                    await new Promise(resolve => setTimeout(resolve, 15)); // سرعة عادية للأحرف
+                }
+            }
             
             element.className = '';
         }
